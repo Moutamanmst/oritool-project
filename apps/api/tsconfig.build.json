@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "test",
+    "dist",
+    "**/*spec.ts",
+    "**/*update*.ts",
+    "**/*create*.ts",
+    "**/*check*.ts",
+    "**/*delete*.ts",
+    "**/*restore*.ts",
+    "**/*revert*.ts",
+    "**/*unlink*.ts",
+    "**/restore-subcategories.ts",
+    "**/revert-flattening.ts",
+    "**/unlink-soy.ts",
+    "**/update-*.ts",
+    "**/create-*.ts",
+    "**/check-*.ts"
+  ]
+}

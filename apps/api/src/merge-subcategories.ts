@@ -1,0 +1,48 @@
+
+import { PrismaClient } from '@prisma/client';
+const prisma = new PrismaClient();
+
+async function main() {
+    try {
+        // 1. Get all child categories
+        const children = await prisma.category.findMany({
+            where: {
+                parentId: { not: null }
+            },
+            include: {
+                parent: true
+            }
+        });
+
+        console.log(`Found ${children.length} child categories to merge.`);
+
+        for (const child of children) {
+            if (!child.parentId) continue;
+
+            console.log(`Merging '${child.name_en}' -> '${child.parent?.name_en}'`);
+
+            // 2. Move products to parent
+            const result = await prisma.product.updateMany({
+                where: { categoryId: child.id },
+                data: { categoryId: child.parentId }
+            });
+
+            console.log(`  Moved ${result.count} products.`);
+
+            // 3. Delete child category
+            await prisma.category.delete({
+                where: { id: child.id }
+            });
+            console.log(`  Deleted child category '${child.name_en}'.`);
+        }
+
+        console.log('Migration complete.');
+
+    } catch (e) {
+        console.error(e);
+    } finally {
+        await prisma.$disconnect();
+    }
+}
+
+main();

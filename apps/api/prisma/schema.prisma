@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+  binaryTargets = ["native"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  CONTENT_EDITOR
+  VIEWER
+}
+
+enum LeadStatus {
+  NEW
+  IN_PROGRESS
+  QUOTED
+  WON
+  LOST
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(VIEWER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  leads        Lead[]   @relation("AssignedLeads")
+  auditLogs    AuditLog[]
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  sortOrder   Int      @default(0)
+  parentId    String?
+  parent      Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryHierarchy")
+  
+  // Multilingual fields stored as JSON or dedicated columns? 
+  // Requirement: "names/descriptions per lang". To be queryable/typed cleanly:
+  name_en     String
+  name_uk     String
+  name_ru     String
+  name_ar     String
+  
+  desc_en     String?
+  desc_uk     String?
+  desc_ru     String?
+  desc_ar     String?
+  
+  image       String?  // URL to category image
+
+  products    Product[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Product {
+  id             String   @id @default(uuid())
+  slug           String   @unique
+  categoryId     String
+  category       Category @relation(fields: [categoryId], references: [id])
+
+  name_en        String
+  name_uk        String
+  name_ru        String
+  name_ar        String
+
+  desc_en        String?
+  desc_uk        String?
+  desc_ru        String?
+  desc_ar        String?
+
+  specs          Json?    // Flexible technical specs
+  
+  // Multilingual Specs
+  origin_en      String?
+  origin_uk      String?
+  origin_ru      String?
+  origin_ar      String?
+
+  packaging_en   String?
+  packaging_uk   String?
+  packaging_ru   String?
+  packaging_ar   String?
+
+  moq_en         String?
+  moq_uk         String?
+  moq_ru         String?
+  moq_ar         String?
+
+  incoterms_en   String[]
+  incoterms_uk   String[]
+  incoterms_ru   String[]
+  incoterms_ar   String[]
+
+  certifications_en String[]
+  certifications_uk String[]
+  certifications_ru String[]
+  certifications_ar String[]
+
+  images         String[] // URLs
+  documents      Json?    // e.g. [{ name: "Spec Sheet", url: "..." }]
+
+  isFeatured     Boolean  @default(false)
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Post {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  status      String   @default("DRAFT") // DRAFT, PUBLISHED
+  tags        String[]
+  
+  title_en    String
+  title_uk    String
+  title_ru    String
+  title_ar    String
+
+  content_en  String?  @db.Text
+  content_uk  String?  @db.Text
+  content_ru  String?  @db.Text
+  content_ar  String?  @db.Text
+  
+  publishedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Page {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  
+  title_en    String
+  title_uk    String
+  title_ru    String
+  title_ar    String
+
+  content_en  Json?    // Structured blocks/rich text
+  content_uk  Json?
+  content_ru  Json?
+  content_ar  Json?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Lead {
+  id              String     @id @default(uuid())
+  company         String?
+  name            String
+  email           String?    // Optional now
+  phone           String?
+  country         String?
+  message         String?
+  productInterest String?
+  status          LeadStatus @default(NEW)
+  
+  assignedToId    String?
+  assignedTo      User?      @relation("AssignedLeads", fields: [assignedToId], references: [id])
+  
+  notes           String?    @db.Text
+  
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+}
+
+model Media {
+  id        String   @id @default(uuid())
+  filename  String
+  url       String
+  mime      String
+  size      Int
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String   // CREATE, UPDATE, DELETE
+  entityType String   // Product, Category, etc
+  entityId   String
+  diff       Json?    // Old vs New values
+  ip         String?
+  createdAt  DateTime @default(now())
+}
+
+model Settings {
+  id          String   @id @default("main") // Single row for all settings
+  logoUrl     String?  // URL to logo image
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
